@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "id": "vrtorch_smoke",
+  "version": "1.0.0",
+  "name": "VRTorch Desktop Smoke Tests (development only)",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.vrtorch.smoke.DesktopSmokeTest"] },
+  "license": "MIT"
+}

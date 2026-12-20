@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "vivecraft_torch_particles",
+  "version": "${version}",
+  "name": "Vivecraft Torch Particles",
+  "description": "World-space vanilla torch particles at tracked Vivecraft hands. Client only.",
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": { "client": ["dev.vrtorch.TorchParticlesClient"] },
+  "mixins": ["vivecraft_torch_particles.client.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.16.14",
+    "fabric-api": ">=0.116.6",
+    "minecraft": "=1.21.1",
+    "java": ">=21",
+    "vivecraft": "=1.21.1-1.3.19"
+  }
+}

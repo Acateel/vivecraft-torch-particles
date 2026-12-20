@@ -1,0 +1,153 @@
+plugins {
+    id 'fabric-loom' version '1.13.6'
+    id 'maven-publish'
+}
+
+version = project.mod_version
+group = 'dev.vrtorch'
+def releaseVersion = project.version.toString()
+base { archivesName = 'vivecraft-torch-particles' }
+
+repositories {
+    exclusiveContent {
+        forRepository { maven { url = 'https://api.modrinth.com/maven' } }
+        filter { includeGroup 'maven.modrinth' }
+    }
+    mavenCentral()
+}
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        vivecraft_torch_particles {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+configurations {
+    vivecraftDistribution { transitive = false }
+    compatDistributions { transitive = false }
+}
+
+def compatMods = [
+    'maven.modrinth:sodium:mc1.21.1-0.6.13-fabric',
+    'maven.modrinth:sodium-dynamic-lights:fabric-1.21.1-1.0.10',
+    'maven.modrinth:sodium-options-api:fabric-1.21.1-1.0.10',
+    // This is officially a multi-target artifact: Modrinth lists 1.21.1; its manifest says >=1.21.
+    'maven.modrinth:reeses-sodium-options:mc1.21.4-1.8.3+fabric',
+    'maven.modrinth:iris:1.8.8+1.21.1-fabric'
+]
+def bundledLibraries = { Collection<File> archives ->
+    def libraries = [:]
+    def visit
+    visit = { File archive ->
+        zipTree(archive).matching {
+            include 'META-INF/jars/*.jar'
+            exclude 'META-INF/jars/fabric-*.jar'
+        }.files.each { File library ->
+            if (!libraries.containsKey(library.name)) {
+                libraries[library.name] = library
+                visit(library)
+            }
+        }
+    }
+    archives.each { visit(it) }
+    libraries.values()
+}
+
+if (providers.gradleProperty('smokeTest').isPresent()) {
+    sourceSets.create('smoke') {
+        compileClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.compileClasspath
+        runtimeClasspath += sourceSets.main.output + sourceSets.client.output + sourceSets.client.runtimeClasspath
+    }
+    loom.mods.register('vrtorch_smoke') { sourceSet sourceSets.smoke }
+    tasks.named('runClient') {
+        dependsOn tasks.named('smokeClasses')
+        classpath += sourceSets.smoke.runtimeClasspath
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    modImplementation("maven.modrinth:vivecraft:${project.vivecraft_version}") { transitive = false }
+    vivecraftDistribution "maven.modrinth:vivecraft:${project.vivecraft_version}"
+    // Loom strips nested jars when remapping the dependency for development. Modrinth's POM
+    // does not list them. Put Vivecraft's OWN bundled libraries on the dev runtime classpath.
+    // This does not add installation dependencies and never includes anything in our jar.
+    runtimeOnly files(provider {
+        bundledLibraries(configurations.vivecraftDistribution.files)
+    })
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.11.4'
+    if (providers.gradleProperty('compatSmoke').isPresent()) {
+        compatMods.each { coordinate ->
+            add('modLocalRuntime', coordinate)
+            add('compatDistributions', coordinate)
+        }
+        modLocalRuntime files(provider { bundledLibraries(configurations.compatDistributions.files) })
+    }
+}
+
+sourceSets.test {
+    compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+    runtimeClasspath += sourceSets.client.output + sourceSets.client.runtimeClasspath
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    testLogging {
+        events 'failed', 'skipped'
+        exceptionFormat = 'full'
+    }
+}
+processResources {
+    inputs.property 'version', releaseVersion
+    filesMatching('fabric.mod.json') { expand(version: releaseVersion) }
+}
+jar { from('LICENSE') { rename { 'LICENSE_vivecraft-torch-particles' } } }
+tasks.withType(AbstractArchiveTask).configureEach {
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
+def releaseArchive = tasks.named('remapJar').flatMap { it.archiveFile }
+tasks.register('verifyRelease') {
+    dependsOn tasks.named('remapJar')
+    inputs.file(releaseArchive)
+    doLast {
+        new java.util.zip.ZipFile(releaseArchive.get().asFile).withCloseable { zip ->
+            def names = zip.entries().collect { it.name }
+            assert !names.any { it.startsWith('net/minecraft/') || it.startsWith('org/vivecraft/') || it.endsWith('.jar') || it.contains('/smoke/') }
+            def metadata = new groovy.json.JsonSlurper().parse(zip.getInputStream(zip.getEntry('fabric.mod.json')))
+            assert metadata.id == 'vivecraft_torch_particles'
+            assert metadata.version == releaseVersion
+            assert metadata.environment == 'client'
+            assert !metadata.jars
+            metadata.entrypoints.client.each { entrypoint ->
+                def entry = zip.getEntry(entrypoint.replace('.', '/') + '.class')
+                assert entry != null
+                def bytes = zip.getInputStream(entry).readAllBytes()
+                assert (((bytes[6] & 255) << 8) | (bytes[7] & 255)) == 65
+            }
+            assert names.contains('dev/vrtorch/mixin/VRPlayerMixin.class')
+            assert names.contains('vivecraft_torch_particles.client.mixins.json')
+            def manifest = zip.getInputStream(zip.getEntry('META-INF/MANIFEST.MF')).getText('UTF-8')
+            assert manifest.contains('Fabric-Mapping-Namespace: intermediary')
+        }
+        logger.lifecycle('Release verified: client entrypoint, Java 21, intermediary namespace, no bundled dependencies')
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyRelease') }

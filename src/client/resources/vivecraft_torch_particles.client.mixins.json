@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "dev.vrtorch.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["VRPlayerMixin"],
+  "injectors": { "defaultRequire": 1 }
+}
