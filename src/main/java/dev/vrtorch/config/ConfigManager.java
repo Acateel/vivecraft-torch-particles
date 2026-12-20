@@ -39,8 +39,19 @@ public final class ConfigManager {
         return true;
       }
       if (Files.size(path) > 65_536) throw new IOException("Config exceeds 64 KiB");
-      var parsed = ModConfig.parse(Files.readString(path));
+      String json = Files.readString(path);
+      var parsed = ModConfig.parse(json);
       current = parsed;
+      if (ModConfig.needsMigration(json)) {
+        var backup = path.resolveSibling(path.getFileName() + ".v1.bak");
+        if (!Files.exists(backup)) Files.copy(path, backup);
+        else if (!Files.isRegularFile(backup))
+          throw new IOException("Migration backup is not a file: " + backup);
+        write(parsed);
+        warning.accept(
+            "VRTorch: migrated config v1 to v2; emission rates halved once. Original saved to "
+                + backup);
+      }
       writable = true;
       lastWarning = null;
       return true;
@@ -64,7 +75,13 @@ public final class ConfigManager {
     return save(current.withDebug(debug));
   }
 
-  private boolean save(ModConfig next) {
+  public boolean save(ModConfig next) {
+    try {
+      next = ModConfig.parse(JSON.toJson(next));
+    } catch (IllegalArgumentException e) {
+      warn("Invalid settings: " + e.getMessage());
+      return false;
+    }
     if (!writable) return false;
     try {
       // Commands may read disk; the emission path never does. Preserve malformed external edits.

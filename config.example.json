@@ -1,25 +1,26 @@
 {
-  "configVersion": 1,
+  "configVersion": 2,
   "enabled": true,
   "respectVanillaParticleSettings": true,
-  "maxParticlesPerSecond": 24,
+  "maxParticlesPerSecond": 12,
   "maxParticlesPerTick": 2,
   "spawnJitter": 0.01,
+  "particleScale": 0.5,
   "torch": {
     "enabled": true,
-    "flamePerSecond": 8.0,
-    "smokePerSecond": 4.0,
+    "flamePerSecond": 4.0,
+    "smokePerSecond": 2.0,
     "localTipOffset": { "x": 0.0, "y": 0.0, "z": 0.0 }
   },
   "soulTorch": {
     "enabled": true,
-    "flamePerSecond": 8.0,
-    "smokePerSecond": 4.0,
+    "flamePerSecond": 4.0,
+    "smokePerSecond": 2.0,
     "localTipOffset": { "x": 0.0, "y": 0.0, "z": 0.0 }
   },
   "redstoneTorch": {
     "enabled": false,
-    "dustPerSecond": 4.0,
+    "dustPerSecond": 2.0,
     "localTipOffset": { "x": 0.0, "y": 0.0, "z": 0.0 }
   },
   "mainHandOffset": { "x": 0.0, "y": 0.0, "z": 0.0 },

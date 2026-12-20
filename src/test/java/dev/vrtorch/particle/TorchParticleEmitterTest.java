@@ -38,12 +38,25 @@ class TorchParticleEmitterTest {
       return 0;
     }
 
-    public void emit(Hand h, Particle p, Point pos, double jitter) {
-      events.add(new Event(h, p, pos));
+    public void emit(Hand h, Particle p, Point pos, double jitter, double scale) {
+      events.add(new Event(h, p, pos, scale));
     }
   }
 
-  record Event(Hand hand, Particle particle, Point point) {}
+  record Event(Hand hand, Particle particle, Point point, double scale) {}
+
+  @Test
+  void emittedEffectsCarryConfiguredVisualSizeWhileDebugRemainsReadable() {
+    var f = new Fake();
+    var e = new TorchParticleEmitter(ModConfig.parse("{\"debug\":true}"), f, f, f);
+    run(e, new Object(), 0, 200, Quality.ALL);
+    assertTrue(f.events.stream().anyMatch(x -> x.particle == Particle.DEBUG));
+    assertTrue(f.events.stream().anyMatch(x -> x.particle == Particle.FLAME));
+    assertTrue(
+        f.events.stream().filter(x -> x.particle != Particle.DEBUG).allMatch(x -> x.scale == .5));
+    assertTrue(
+        f.events.stream().filter(x -> x.particle == Particle.DEBUG).allMatch(x -> x.scale == 1));
+  }
 
   static void run(TorchParticleEmitter e, Object world, int start, int ticks, Quality q) {
     for (int i = start; i < start + ticks; i++) e.tick(i, i * 50_000_000L, world, true, q);
@@ -54,9 +67,9 @@ class TorchParticleEmitterTest {
     var f = new Fake();
     var e = new TorchParticleEmitter(ModConfig.defaults(), f, f, f);
     run(e, new Object(), 0, 200, Quality.ALL);
-    assertEquals(240, f.events.size(), 4);
-    assertEquals(80, f.events.stream().filter(x -> x.particle == Particle.FLAME).count(), 1);
-    assertEquals(80, f.events.stream().filter(x -> x.particle == Particle.SOUL_FLAME).count(), 1);
+    assertEquals(120, f.events.size(), 4);
+    assertEquals(40, f.events.stream().filter(x -> x.particle == Particle.FLAME).count(), 1);
+    assertEquals(40, f.events.stream().filter(x -> x.particle == Particle.SOUL_FLAME).count(), 1);
     assertTrue(f.events.stream().allMatch(x -> x.point.x() == (x.hand == Hand.MAIN ? 10 : -10)));
   }
 
@@ -106,7 +119,7 @@ class TorchParticleEmitterTest {
     var w = new Object();
     for (int i = 0; i < 200; i++)
       for (int pass = 0; pass < 8; pass++) e.tick(i, i * 50_000_000L, w, true, Quality.ALL);
-    assertEquals(240, f.events.size(), 4);
+    assertEquals(120, f.events.size(), 4);
   }
 
   @Test
@@ -117,7 +130,7 @@ class TorchParticleEmitterTest {
     run(e, w, 0, 200, Quality.MINIMAL);
     assertTrue(f.events.isEmpty());
     run(e, w, 200, 200, Quality.DECREASED);
-    assertEquals(120, f.events.size(), 4);
+    assertEquals(60, f.events.size(), 4);
   }
 
   @Test
@@ -131,14 +144,14 @@ class TorchParticleEmitterTest {
     assertTrue(f.events.isEmpty());
     e.configure(ModConfig.parse("{\"redstoneTorch\":{\"enabled\":true}}"));
     run(e, w, 20, 100, Quality.ALL);
-    assertEquals(20, f.events.size());
+    assertEquals(10, f.events.size());
     assertTrue(f.events.stream().allMatch(x -> x.particle == Particle.DUST));
   }
 
   @Test
   void debugMarkersShareTheHardBudget() {
     var f = new Fake();
-    var config = ModConfig.parse("{\"debug\":true,\"maxParticlesPerSecond\":10}");
+    var config = ModConfig.parse("{\"configVersion\":2,\"debug\":true,\"maxParticlesPerSecond\":10}");
     var e = new TorchParticleEmitter(config, f, f, f);
     var w = new Object();
     for (int i = 0; i < 400; i++) {

@@ -1,5 +1,6 @@
 package dev.vrtorch.particle;
 
+import dev.vrtorch.mixin.LevelRendererAccessor;
 import dev.vrtorch.particle.TorchParticleEmitter.*;
 import dev.vrtorch.vr.TorchTipTransform.Point;
 import net.minecraft.client.Minecraft;
@@ -43,7 +44,7 @@ public final class MinecraftParticles implements Inventory, ParticleSink {
   }
 
   @Override
-  public void emit(Hand hand, Particle type, Point position, double jitter) {
+  public void emit(Hand hand, Particle type, Point position, double jitter, double scale) {
     var level = minecraft.level;
     if (level == null) return;
     ParticleOptions particle =
@@ -61,6 +62,9 @@ public final class MinecraftParticles implements Inventory, ParticleSink {
     // Smoke scales its random base motion by .1 and ADDS supplied velocity unchanged.
     // Particle physics and constructor jitter remain entirely vanilla.
     double up = TorchParticleEmitter.velocityY(type, random.nextDouble());
-    level.addParticle(particle, x, y, z, 0, up, 0);
+    var created =
+        ((LevelRendererAccessor) minecraft.levelRenderer)
+            .vrtorch$createParticle(particle, false, x, y, z, 0, up, 0);
+    if (created != null && scale != 1) created.scale((float) scale);
   }
 }

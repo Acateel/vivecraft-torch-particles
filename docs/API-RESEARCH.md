@@ -29,7 +29,7 @@ commit `82d30492273c847c5c6f75da6be3f542c34c9c09`;
 и [VRBodyPartData](https://github.com/Vivecraft/VivecraftMod/blob/1.21.1-1.3.19/common/src/main/java/org/vivecraft/api/data/VRBodyPartData.java).
 `VRRenderingAPI` исследован, но не используется: render pose не нужен для MVP без per-frame эмиссии.
 
-## Время обновления и единственный Mixin
+## Время обновления и Mixin postTick
 
 [MinecraftVRMixin](https://github.com/Vivecraft/VivecraftMod/blob/1.21.1-1.3.19/common/src/main/java/org/vivecraft/mixin/client_vr/MinecraftVRMixin.java)
 выполняет `vrPlayer.preTick()` до вызова `Minecraft.tick()`, а `postTick()` — после него.
@@ -112,3 +112,28 @@ Modrinth POM Vivecraft не перечисляет его вложенные run
 Для `runClient` Gradle добавляет в runtime **существующие библиотеки из оригинального Vivecraft JAR**,
 исключая Fabric API modules, уже разрешённые обычной зависимостью. Это не новые installation dependencies,
 не копирование исходников и не bundling в наш релиз. `verifyRelease` проверяет отсутствие чужих JAR и классов.
+
+## Дополнения 1.1.0: размер и Mod Menu
+
+Для изменения размера нужен экземпляр созданной частицы. `ClientLevel.addParticle` его не возвращает.
+Добавлен узкий `@Invoker` к проверенному методу Minecraft 1.21.1
+`LevelRenderer.addParticleInternal(ParticleOptions, boolean, double, double, double, double, double, double): Particle`.
+Всегда передаётся `force=false`. Метод сохраняет ванильные фильтры particle settings и дистанции,
+а возвращённый экземпляр масштабируется один раз через `Particle.scale(float)`.
+Ни существующие мировые частицы, ни чужие вызовы спавна не перехватываются.
+Код renderer не заменяется; accessor только вызывает исходный метод.
+Если фильтр вернул null, ничего не масштабируется. Debug использует scale 1.
+
+Публичный `Particle.scale` и точная private-сигнатура подтверждены mapped bytecode 1.21.1;
+применение accessor и фильтр Minimal проверяются реальным desktop smoke.
+Стандартные factories, текстуры, анимация размера, срок жизни и подъём ванильных типов сохранены.
+`scale` — линейный размер, поэтому значение 0.5 уменьшает стороны billboard вдвое.
+
+Для Mod Menu проверены официальный артефакт `com.terraformersmc:modmenu:11.0.3`,
+его `fabric.mod.json` и sources JAR из [официального Maven](https://maven.terraformersmc.com/releases/com/terraformersmc/modmenu/11.0.3/).
+Встроенный API: `ModMenuApi.getModConfigScreenFactory()` возвращает `ConfigScreenFactory<?>`,
+чей `create(Screen parent)` создаёт vanilla Screen. [Документация интеграции](https://github.com/TerraformersMC/ModMenu#api).
+Зависимость — `modCompileOnly`; runtime добавляется только флагом `-PmodMenuSmoke` для проверки.
+В установленном моде Mod Menu необязателен: его API используется только в отдельном `modmenu` entrypoint.
+Экран построен на `Screen`, `ContainerObjectSelectionList`, `EditBox` и `Button` Minecraft 1.21.1,
+без Cloth Config, YACL или других библиотек GUI. Параметры изменяются в отдельном draft до Save.

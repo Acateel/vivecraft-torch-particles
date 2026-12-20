@@ -9,6 +9,7 @@ public record ModConfig(
     int maxParticlesPerSecond,
     int maxParticlesPerTick,
     double spawnJitter,
+    double particleScale,
     Effect torch,
     Effect soulTorch,
     Effect redstoneTorch,
@@ -27,17 +28,18 @@ public record ModConfig(
       Offset localTipOffset) {}
 
   public static ModConfig defaults() {
-    var torch = new Effect(true, 8, 4, 0, Offset.ZERO);
+    var torch = new Effect(true, 4, 2, 0, Offset.ZERO);
     return new ModConfig(
-        1,
+        2,
         true,
         true,
-        24,
+        12,
         2,
         .01,
+        .5,
         torch,
         torch,
-        new Effect(false, 0, 0, 4, Offset.ZERO),
+        new Effect(false, 0, 0, 2, Offset.ZERO),
         Offset.ZERO,
         Offset.ZERO,
         false);
@@ -51,6 +53,7 @@ public record ModConfig(
         maxParticlesPerSecond,
         maxParticlesPerTick,
         spawnJitter,
+        particleScale,
         torch,
         soulTorch,
         redstoneTorch,
@@ -67,6 +70,7 @@ public record ModConfig(
         maxParticlesPerSecond,
         maxParticlesPerTick,
         spawnJitter,
+        particleScale,
         torch,
         soulTorch,
         redstoneTorch,
@@ -81,17 +85,22 @@ public record ModConfig(
       if (!root.isJsonObject()) throw new IllegalArgumentException("Expected a JSON object");
       var o = root.getAsJsonObject();
       var d = defaults();
-      int version = integer(o, "configVersion", 1, 1, 1);
+      int version = integer(o, "configVersion", 1, 1, 2);
+      double migrationFactor = version == 1 ? .5 : 1;
       return new ModConfig(
-          version,
+          2,
           bool(o, "enabled", true),
           bool(o, "respectVanillaParticleSettings", true),
-          integer(o, "maxParticlesPerSecond", 24, 0, 40),
+          (int)
+              Math.ceil(
+                  integer(o, "maxParticlesPerSecond", version == 1 ? 24 : 12, 0, 40)
+                      * migrationFactor),
           integer(o, "maxParticlesPerTick", 2, 0, 2),
           number(o, "spawnJitter", .01, 0, .01),
-          effect(o, "torch", d.torch),
-          effect(o, "soulTorch", d.soulTorch),
-          effect(o, "redstoneTorch", d.redstoneTorch),
+          number(o, "particleScale", .5, .1, 2),
+          effect(o, "torch", d.torch, migrationFactor),
+          effect(o, "soulTorch", d.soulTorch, migrationFactor),
+          effect(o, "redstoneTorch", d.redstoneTorch, migrationFactor),
           offset(o, "mainHandOffset"),
           offset(o, "offHandOffset"),
           bool(o, "debug", false));
@@ -100,19 +109,23 @@ public record ModConfig(
     }
   }
 
+  public static boolean needsMigration(String json) {
+    return integer(JsonParser.parseString(json).getAsJsonObject(), "configVersion", 1, 1, 2) == 1;
+  }
+
   private static JsonObject object(JsonObject o, String key) {
     if (!o.has(key)) return new JsonObject();
     if (!o.get(key).isJsonObject()) throw new IllegalArgumentException(key + " must be an object");
     return o.getAsJsonObject(key);
   }
 
-  private static Effect effect(JsonObject root, String key, Effect defaults) {
+  private static Effect effect(JsonObject root, String key, Effect defaults, double factor) {
     var o = object(root, key);
     return new Effect(
         bool(o, "enabled", defaults.enabled),
-        number(o, "flamePerSecond", defaults.flamePerSecond, 0, 20),
-        number(o, "smokePerSecond", defaults.smokePerSecond, 0, 20),
-        number(o, "dustPerSecond", defaults.dustPerSecond, 0, 20),
+        number(o, "flamePerSecond", defaults.flamePerSecond / factor, 0, 20) * factor,
+        number(o, "smokePerSecond", defaults.smokePerSecond / factor, 0, 20) * factor,
+        number(o, "dustPerSecond", defaults.dustPerSecond / factor, 0, 20) * factor,
         offset(o, "localTipOffset"));
   }
 

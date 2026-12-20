@@ -41,7 +41,7 @@ public final class TorchParticleEmitter {
   }
 
   public interface ParticleSink {
-    void emit(Hand hand, Particle particle, Point position, double jitter);
+    void emit(Hand hand, Particle particle, Point position, double jitter, double scale);
   }
 
   private static final Hand[] HANDS = Hand.values();
@@ -189,7 +189,12 @@ public final class TorchParticleEmitter {
                     case REDSTONE_TORCH -> Particle.DUST;
                     default -> Particle.FLAME;
                   };
-      sink.emit(HANDS[h], particle, points[h], type == 2 ? 0 : config.spawnJitter());
+      sink.emit(
+          HANDS[h],
+          particle,
+          points[h],
+          type == 2 ? 0 : config.spawnJitter(),
+          type == 2 ? 1 : config.particleScale());
       counts[h][particle.ordinal()]++;
       total++;
     }

@@ -2,6 +2,7 @@ package dev.vrtorch;
 
 import dev.vrtorch.command.ClientCommands;
 import dev.vrtorch.config.ConfigManager;
+import dev.vrtorch.config.ModConfig;
 import dev.vrtorch.particle.MinecraftParticles;
 import dev.vrtorch.particle.TorchParticleEmitter;
 import dev.vrtorch.particle.TorchParticleEmitter.Quality;
@@ -25,6 +26,21 @@ public final class TorchParticlesClient implements ClientModInitializer {
   private long tick;
   private Object scheduledWorld;
   private boolean pending;
+
+  public static TorchParticlesClient instance() {
+    return instance;
+  }
+
+  public ModConfig config() {
+    return config.current();
+  }
+
+  public boolean configure(ModConfig next) {
+    if (!config.save(next)) return false;
+    emitter.configure(config.current());
+    pending = false;
+    return true;
+  }
 
   @Override
   public void onInitializeClient() {
@@ -129,6 +145,8 @@ public final class TorchParticlesClient implements ClientModInitializer {
             .append(c.maxParticlesPerTick())
             .append("/tick; respectParticles=")
             .append(c.respectVanillaParticleSettings())
+            .append("; particleScale=")
+            .append(c.particleScale())
             .append("\nRates/s: torch=")
             .append(c.torch().flamePerSecond())
             .append('+')

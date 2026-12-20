@@ -10,6 +10,10 @@ base { archivesName = 'vivecraft-torch-particles' }
 
 repositories {
     exclusiveContent {
+        forRepository { maven { url = 'https://maven.terraformersmc.com/releases/' } }
+        filter { includeGroup 'com.terraformersmc' }
+    }
+    exclusiveContent {
         forRepository { maven { url = 'https://api.modrinth.com/maven' } }
         filter { includeGroup 'maven.modrinth' }
     }
@@ -29,6 +33,7 @@ loom {
 configurations {
     vivecraftDistribution { transitive = false }
     compatDistributions { transitive = false }
+    modMenuDistribution { transitive = false }
 }
 
 def compatMods = [
@@ -75,6 +80,12 @@ dependencies {
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
     modImplementation("maven.modrinth:vivecraft:${project.vivecraft_version}") { transitive = false }
+    modCompileOnly('com.terraformersmc:modmenu:11.0.3') { transitive = false }
+    if(providers.gradleProperty('modMenuSmoke').isPresent()) {
+        modLocalRuntime('com.terraformersmc:modmenu:11.0.3') { transitive = false }
+        modMenuDistribution 'com.terraformersmc:modmenu:11.0.3'
+        modLocalRuntime files(provider { bundledLibraries(configurations.modMenuDistribution.files) })
+    }
     vivecraftDistribution "maven.modrinth:vivecraft:${project.vivecraft_version}"
     // Loom strips nested jars when remapping the dependency for development. Modrinth's POM
     // does not list them. Put Vivecraft's OWN bundled libraries on the dev runtime classpath.
@@ -144,6 +155,12 @@ tasks.register('verifyRelease') {
             }
             assert names.contains('dev/vrtorch/mixin/VRPlayerMixin.class')
             assert names.contains('vivecraft_torch_particles.client.mixins.json')
+            assert names.contains('dev/vrtorch/mixin/LevelRendererAccessor.class')
+            assert names.contains('dev/vrtorch/config/TorchConfigScreen.class')
+            assert names.contains('dev/vrtorch/compat/ModMenuIntegration.class')
+            assert names.contains(metadata.icon)
+            assert metadata.entrypoints.modmenu == ['dev.vrtorch.compat.ModMenuIntegration']
+            assert !names.any { it.startsWith('com/terraformersmc/') }
             def manifest = zip.getInputStream(zip.getEntry('META-INF/MANIFEST.MF')).getText('UTF-8')
             assert manifest.contains('Fabric-Mapping-Namespace: intermediary')
         }

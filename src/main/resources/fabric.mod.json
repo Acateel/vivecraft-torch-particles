@@ -5,8 +5,14 @@
   "name": "Vivecraft Torch Particles",
   "description": "World-space vanilla torch particles at tracked Vivecraft hands. Client only.",
   "license": "MIT",
+  "icon": "assets/vivecraft_torch_particles/icon.png",
   "environment": "client",
-  "entrypoints": { "client": ["dev.vrtorch.TorchParticlesClient"] },
+  "entrypoints": {
+    "client": ["dev.vrtorch.TorchParticlesClient"],
+    "modmenu": ["dev.vrtorch.compat.ModMenuIntegration"]
+  },
+  "suggests": { "modmenu": ">=11.0.3 <12" },
+  "custom": { "modmenu": { "update_checker": false } },
   "mixins": ["vivecraft_torch_particles.client.mixins.json"],
   "depends": {
     "fabricloader": ">=0.16.14",

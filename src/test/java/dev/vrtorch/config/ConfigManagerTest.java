@@ -14,10 +14,10 @@ class ConfigManagerTest {
   @Test
   void partialLegacyConfigUsesSafeDefaults() {
     var c = ModConfig.parse("{\"torch\":{\"flamePerSecond\":3.5}}");
-    assertEquals(3.5, c.torch().flamePerSecond());
-    assertEquals(4, c.torch().smokePerSecond());
+    assertEquals(1.75, c.torch().flamePerSecond());
+    assertEquals(2, c.torch().smokePerSecond());
     assertFalse(c.redstoneTorch().enabled());
-    assertEquals(24, c.maxParticlesPerSecond());
+    assertEquals(12, c.maxParticlesPerSecond());
   }
 
   @Test
@@ -27,7 +27,7 @@ class ConfigManagerTest {
           "null",
           "[]",
           "{",
-          "{\"configVersion\":2}",
+          "{\"configVersion\":3}",
           "{\"enabled\":\"true\"}",
           "{\"torch\":null}",
           "{\"maxParticlesPerSecond\":41}",

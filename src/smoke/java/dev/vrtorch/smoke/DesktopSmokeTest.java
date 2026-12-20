@@ -2,6 +2,7 @@ package dev.vrtorch.smoke;
 
 import com.mojang.brigadier.CommandDispatcher;
 import dev.vrtorch.config.ModConfig;
+import dev.vrtorch.mixin.LevelRendererAccessor;
 import dev.vrtorch.vr.VivecraftPoseProvider;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
@@ -13,6 +14,8 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import org.slf4j.LoggerFactory;
 import org.vivecraft.api.client.VRClientAPI;
@@ -24,11 +27,27 @@ import org.vivecraft.client_vr.gameplay.VRPlayer;
 public final class DesktopSmokeTest implements ClientModInitializer {
   private int ticks;
   private boolean done;
+  private ModMenuSmoke menuTest;
 
   @Override
   public void onInitializeClient() {
     ClientTickEvents.END_CLIENT_TICK.register(
         client -> {
+          if (menuTest != null) {
+            try {
+              if (menuTest.tick()) {
+                LoggerFactory.getLogger("vrtorch_smoke")
+                    .info(
+                        "VRTORCH_MODMENU_SMOKE_PASS: factory, render, icon, scrolling, resize,"
+                            + " invalid input, cancel, save, reset");
+                menuTest = null;
+                client.stop();
+              }
+            } catch (Exception e) {
+              throw new IllegalStateException("VRTORCH_MODMENU_SMOKE_FAILED", e);
+            }
+            return;
+          }
           if (done || ++ticks < 40 || client.getOverlay() != null) return;
           done = true;
           try {
@@ -37,7 +56,9 @@ public final class DesktopSmokeTest implements ClientModInitializer {
                 .info(
                     "VRTORCH_SMOKE_PASS: resources loaded, VR inactive, adapter disabled, mixin"
                         + " applied, client commands execute, config roundtrip, zero emission");
-            client.stop();
+            if (FabricLoader.getInstance().isModLoaded("modmenu"))
+              menuTest = new ModMenuSmoke(client);
+            else client.stop();
           } catch (Exception e) {
             throw new IllegalStateException("VRTORCH_SMOKE_FAILED", e);
           }
@@ -52,6 +73,18 @@ public final class DesktopSmokeTest implements ClientModInitializer {
     require(!VRClientAPI.instance().isVRActive(), "Smoke test requires desktop mode");
     require(
         !new VivecraftPoseProvider(client).beginFrame(), "Desktop adapter must reject emission");
+    var particleSetting = client.options.particles();
+    var previous = particleSetting.get();
+    try {
+      particleSetting.set(ParticleStatus.MINIMAL);
+      require(
+          ((LevelRendererAccessor) client.levelRenderer)
+                  .vrtorch$createParticle(ParticleTypes.FLAME, false, 0, 0, 0, 0, .01, 0)
+              == null,
+          "Vanilla Minimal filter was bypassed");
+    } finally {
+      particleSetting.set(previous);
+    }
     require(
         Arrays.stream(VRPlayer.class.getDeclaredMethods())
             .anyMatch(m -> m.getName().contains("vrtorch$onPoseReady")),
