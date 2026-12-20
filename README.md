@@ -124,7 +124,12 @@ Offsets поворачиваются полной ориентацией рук�
 
 ## Сборка и автоматические проверки
 
-Нужны JDK 21 и доступ к Maven/Fabric/Modrinth/Mojang при первой сборке. Gradle отдельно не устанавливается.
+Gradle Wrapper выбирает **JDK 21 для самой сборки** до загрузки Loom. Это закреплено в
+`gradle/gradle-daemon-jvm.properties`: сначала используется найденный установленный JDK 21,
+а при его отсутствии на Linux/Windows x64 автоматически загружается Eclipse Temurin 21 в кеш Gradle
+(`~/.gradle/jdks`, либо каталог `jdks` внутри `GRADLE_USER_HOME`). Системную Java переключать не требуется:
+например, Wrapper может запускаться из терминала с Java 17, а саму сборку выполнять на Java 21.
+При первой сборке нужен доступ к Adoptium и Maven/Fabric/Modrinth/Mojang. Gradle отдельно не устанавливается.
 
 ```bash
 ./gradlew clean build
@@ -135,7 +140,11 @@ Offsets поворачиваются полной ориентацией рук�
 ./gradlew runClient -PsmokeTest -PcompatSmoke
 ```
 
-На Windows — `gradlew.bat` вместо `./gradlew`. При необходимости задайте `JAVA_HOME` на JDK 21.
+На Windows — `gradlew.bat` вместо `./gradlew`. Версии JVM можно проверить через `./gradlew --version`:
+`Launcher JVM` может быть 17, но `Daemon JVM` должен соответствовать критерию Java 21.
+Если автоматическая загрузка JDK недоступна, установите JDK 21 и укажите его через `JAVA_HOME`.
+Одного `java.toolchain` в `build.gradle` недостаточно: он выбирает компилятор, а Loom требует Java 21
+ещё при загрузке Gradle-плагина. Подробнее — [официальная документация Gradle](https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:daemon_jvm_criteria).
 Loom использует split main/client source sets; тестовый classpath включает оба набора и клиентские зависимости.
 `runClient` извлекает уже вложенные в Vivecraft библиотеки в dev runtime: в релиз нашего мода они не попадают.
 Для разработки не требуется вручную ставить NightConfig или OpenVR в `mods/`.
