@@ -2,7 +2,7 @@
   "configVersion": 2,
   "enabled": true,
   "respectVanillaParticleSettings": true,
-  "maxParticlesPerSecond": 12,
+  "maxParticlesPerSecond": 8,
   "maxParticlesPerTick": 2,
   "spawnJitter": 0.01,
   "particleScale": 0.5,
@@ -19,7 +19,7 @@
     "localTipOffset": { "x": 0.0, "y": 0.0, "z": 0.0 }
   },
   "redstoneTorch": {
-    "enabled": false,
+    "enabled": true,
     "dustPerSecond": 2.0,
     "localTipOffset": { "x": 0.0, "y": 0.0, "z": 0.0 }
   },

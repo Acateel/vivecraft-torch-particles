@@ -16,8 +16,8 @@ class ConfigManagerTest {
     var c = ModConfig.parse("{\"torch\":{\"flamePerSecond\":3.5}}");
     assertEquals(1.75, c.torch().flamePerSecond());
     assertEquals(2, c.torch().smokePerSecond());
-    assertFalse(c.redstoneTorch().enabled());
-    assertEquals(12, c.maxParticlesPerSecond());
+    assertTrue(c.redstoneTorch().enabled());
+    assertEquals(8, c.maxParticlesPerSecond());
   }
 
   @Test

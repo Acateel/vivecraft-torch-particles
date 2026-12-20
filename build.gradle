@@ -156,6 +156,7 @@ tasks.register('verifyRelease') {
             assert names.contains('dev/vrtorch/mixin/VRPlayerMixin.class')
             assert names.contains('vivecraft_torch_particles.client.mixins.json')
             assert names.contains('dev/vrtorch/mixin/LevelRendererAccessor.class')
+            assert names.contains('dev/vrtorch/mixin/ParticleAttachmentMixin.class')
             assert names.contains('dev/vrtorch/config/TorchConfigScreen.class')
             assert names.contains('dev/vrtorch/compat/ModMenuIntegration.class')
             assert names.contains(metadata.icon)

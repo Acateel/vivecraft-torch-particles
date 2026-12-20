@@ -11,6 +11,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientWorldEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import org.slf4j.Logger;
@@ -54,6 +55,8 @@ public final class TorchParticlesClient implements ClientModInitializer {
     var particles = new MinecraftParticles(minecraft);
     emitter = new TorchParticleEmitter(config.current(), poses, particles, particles);
     ClientTickEvents.END_CLIENT_TICK.register(this::endTick);
+    WorldRenderEvents.START.register(
+        context -> particles.updateRender(poses, config.current(), allowed(minecraft)));
     ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
     ClientWorldEvents.AFTER_CLIENT_WORLD_CHANGE.register((client, world) -> reset());
     ClientCommands.register(this, LOG);
@@ -135,7 +138,10 @@ public final class TorchParticlesClient implements ClientModInitializer {
             .append(poses.isVRActive())
             .append(", state=")
             .append(emitter.state())
-            .append("\nPose source: postTickWorldPose after VRPlayer.postTick; last sample: ")
+            .append(
+                "\n"
+                    + "Pose: emission=postTickWorldPose; attached flames=worldRenderPose; last"
+                    + " sample: ")
             .append(poses.status())
             .append("\nConfig: ")
             .append(config.path())

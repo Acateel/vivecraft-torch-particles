@@ -11,6 +11,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemDisplayContext;
 import org.vivecraft.api.client.VRClientAPI;
+import org.vivecraft.api.client.VRRenderingAPI;
+import org.vivecraft.api.client.data.RenderPass;
 import org.vivecraft.api.data.VRPose;
 import org.vivecraft.client.network.ClientNetworking;
 import org.vivecraft.client_vr.ClientDataHolderVR;
@@ -26,6 +28,7 @@ public final class VivecraftPoseProvider implements PoseProvider {
   private final PoseStack stack = new PoseStack();
   private VRPose pose;
   private float scale;
+  private float partialTick = 1;
   private String status = "not sampled";
 
   public VivecraftPoseProvider(Minecraft minecraft) {
@@ -42,6 +45,23 @@ public final class VivecraftPoseProvider implements PoseProvider {
 
   @Override
   public boolean beginFrame() {
+    return beginPose(false);
+  }
+
+  public boolean beginRenderFrame() {
+    return beginPose(true);
+  }
+
+  /** Ignore GUI/mirror/scope passes, which may precede the actual eye passes. */
+  public long renderFrameId() {
+    if (!isVRActive()) return -1;
+    var pass = VRRenderingAPI.instance().getCurrentRenderPass();
+    return pass == RenderPass.LEFT || pass == RenderPass.RIGHT
+        ? ClientDataHolderVR.getInstance().frameIndex
+        : -1;
+  }
+
+  private boolean beginPose(boolean render) {
     pose = null;
     var api = VRClientAPI.instance();
     if (!api.isVRInitialized() || !api.isVRActive()) {
@@ -57,14 +77,19 @@ public final class VivecraftPoseProvider implements PoseProvider {
       status = "HMD not tracked";
       return false;
     }
-    pose = api.getPostTickWorldPose();
-    scale = api.getWorldScale();
+    if (render && (dh.vrPlayer == null || dh.vrPlayer.vrdata_world_render == null)) return false;
+    pose = render ? api.getWorldRenderPose() : api.getPostTickWorldPose();
+    scale = render ? dh.vrPlayer.vrdata_world_render.worldScale : api.getWorldScale();
+    partialTick = render ? minecraft.getTimer().getGameTimeDeltaPartialTick(true) : 1;
     if (pose == null || pose.isSeated() || !Float.isFinite(scale) || scale <= 0) {
       pose = null;
-      status = "invalid post-tick pose";
+      status = render ? "invalid render pose" : "invalid post-tick pose";
       return false;
     }
-    status = "postTickWorldPose (fresh VRPlayer.postTick tail)";
+    status =
+        render
+            ? "worldRenderPose (flame attachment only)"
+            : "postTickWorldPose (fresh VRPlayer.postTick tail)";
     return true;
   }
 
@@ -107,7 +132,7 @@ public final class VivecraftPoseProvider implements PoseProvider {
         if (dh.vrSettings.reverseHands) arm = arm.getOpposite();
         TorchTipTransform.applySwing(
             stack.last().pose(),
-            minecraft.player.getAttackAnim(1),
+            minecraft.player.getAttackAnim(partialTick),
             arm == HumanoidArm.RIGHT,
             TorchTipTransform.Swing.valueOf(dh.swingType.name()));
       }
@@ -116,10 +141,10 @@ public final class VivecraftPoseProvider implements PoseProvider {
       var type = VivecraftItemRendering.VivecraftItemTransformType.BLOCK_STICK;
       if (third)
         VivecraftItemRendering.applyThirdPersonItemTransforms(
-            stack, type, !left, minecraft.player, 0, 1, item, interactionHand);
+            stack, type, !left, minecraft.player, 0, partialTick, item, interactionHand);
       else
         VivecraftItemRendering.applyFirstPersonItemTransforms(
-            stack, type, main, minecraft.player, 0, 1, item, interactionHand);
+            stack, type, main, minecraft.player, 0, partialTick, item, interactionHand);
       model.getTransforms().getTransform(context).apply(left, stack);
       // Vanilla ItemRenderer centers [0,1] model coordinates before drawing.
       // Torch/soul sprites start at row 6, redstone at row 5: y=(16-row)/16.

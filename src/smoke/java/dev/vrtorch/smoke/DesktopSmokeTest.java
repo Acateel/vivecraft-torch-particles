@@ -70,6 +70,11 @@ public final class DesktopSmokeTest implements ClientModInitializer {
   }
 
   private static void verify(Minecraft client) throws Exception {
+    ParticleAttachmentSmoke.verify();
+    LoggerFactory.getLogger("vrtorch_smoke")
+        .info(
+            "VRTORCH_ATTACHMENT_SMOKE_PASS: real particle positions, interpolation, bounding box,"
+                + " smoke unchanged, cleanup");
     require(!VRClientAPI.instance().isVRActive(), "Smoke test requires desktop mode");
     require(
         !new VivecraftPoseProvider(client).beginFrame(), "Desktop adapter must reject emission");

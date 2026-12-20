@@ -12,12 +12,25 @@ class ConfigUpdateTest {
   @TempDir Path temp;
 
   @Test
+  void newDefaultsHaveBudgetEightAndEnabledRedstoneWithoutOverwritingExplicitSettings() {
+    var c = ModConfig.defaults();
+    assertEquals(8, c.maxParticlesPerSecond());
+    assertTrue(c.redstoneTorch().enabled());
+    assertEquals(8, ModConfig.parse("{\"configVersion\":2}").maxParticlesPerSecond());
+    var custom =
+        ModConfig.parse(
+            "{\"configVersion\":2,\"maxParticlesPerSecond\":12,\"redstoneTorch\":{\"enabled\":false}}");
+    assertEquals(12, custom.maxParticlesPerSecond());
+    assertFalse(custom.redstoneTorch().enabled());
+  }
+
+  @Test
   void newInstallHasHalfTheEmissionAndHalfVisualSize() {
     var config = ModConfig.defaults();
     assertEquals(4, config.torch().flamePerSecond());
     assertEquals(2, config.torch().smokePerSecond());
     assertEquals(2, config.redstoneTorch().dustPerSecond());
-    assertEquals(12, config.maxParticlesPerSecond());
+    assertEquals(8, config.maxParticlesPerSecond());
     var json = new Gson().toJsonTree(config).getAsJsonObject();
     assertNotNull(json.get("particleScale"));
     assertEquals(.5, json.get("particleScale").getAsDouble());

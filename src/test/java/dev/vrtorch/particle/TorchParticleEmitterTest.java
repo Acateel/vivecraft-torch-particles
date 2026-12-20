@@ -11,6 +11,41 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 class TorchParticleEmitterTest {
+  @Test
+  void publishesLiveHandAnchorsAndClearsAttachmentsOnTrackingLossAndReset() {
+    var f =
+        new Fake() {
+          final Point[] anchors = new Point[2];
+
+          @Override
+          public void updateHand(Hand hand, Kind kind, Point point) {
+            anchors[hand.ordinal()] = point;
+          }
+
+          @Override
+          public void clearHand(Hand hand) {
+            anchors[hand.ordinal()] = null;
+          }
+
+          @Override
+          public void reset() {
+            anchors[0] = anchors[1] = null;
+          }
+        };
+    var e = new TorchParticleEmitter(ModConfig.defaults(), f, f, f);
+    var world = new Object();
+    run(e, world, 0, 20, Quality.ALL);
+    assertNotNull(f.anchors[0]);
+    assertNotNull(f.anchors[1]);
+    f.tracked[0] = false;
+    run(e, world, 20, 1, Quality.ALL);
+    assertNull(f.anchors[0]);
+    assertNotNull(f.anchors[1]);
+    e.reset();
+    assertNull(f.anchors[0]);
+    assertNull(f.anchors[1]);
+  }
+
   static class Fake implements PoseProvider, Inventory, ParticleSink {
     boolean active = true;
     boolean[] tracked = {true, true};
@@ -65,7 +100,9 @@ class TorchParticleEmitterTest {
   @Test
   void logicalHandsChooseDistinctFlamesAndWorldPositions() {
     var f = new Fake();
-    var e = new TorchParticleEmitter(ModConfig.defaults(), f, f, f);
+    // Test requested per-hand rates with a sufficient budget; the new default 8/s cap is separate.
+    var config = ModConfig.parse("{\"configVersion\":2,\"maxParticlesPerSecond\":12}");
+    var e = new TorchParticleEmitter(config, f, f, f);
     run(e, new Object(), 0, 200, Quality.ALL);
     assertEquals(120, f.events.size(), 4);
     assertEquals(40, f.events.stream().filter(x -> x.particle == Particle.FLAME).count(), 1);
@@ -119,7 +156,7 @@ class TorchParticleEmitterTest {
     var w = new Object();
     for (int i = 0; i < 200; i++)
       for (int pass = 0; pass < 8; pass++) e.tick(i, i * 50_000_000L, w, true, Quality.ALL);
-    assertEquals(120, f.events.size(), 4);
+    assertEquals(80, f.events.size(), 4);
   }
 
   @Test
@@ -130,15 +167,16 @@ class TorchParticleEmitterTest {
     run(e, w, 0, 200, Quality.MINIMAL);
     assertTrue(f.events.isEmpty());
     run(e, w, 200, 200, Quality.DECREASED);
-    assertEquals(60, f.events.size(), 4);
+    assertEquals(40, f.events.size(), 4);
   }
 
   @Test
-  void redstoneIsOptionalAndNeverEmitsSmoke() {
+  void redstoneCanBeDisabledAndNeverEmitsSmoke() {
     var f = new Fake();
     f.kinds[0] = Kind.REDSTONE_TORCH;
     f.kinds[1] = Kind.NONE;
-    var e = new TorchParticleEmitter(ModConfig.defaults(), f, f, f);
+    var disabled = ModConfig.parse("{\"configVersion\":2,\"redstoneTorch\":{\"enabled\":false}}");
+    var e = new TorchParticleEmitter(disabled, f, f, f);
     var w = new Object();
     run(e, w, 0, 20, Quality.ALL);
     assertTrue(f.events.isEmpty());
@@ -151,7 +189,8 @@ class TorchParticleEmitterTest {
   @Test
   void debugMarkersShareTheHardBudget() {
     var f = new Fake();
-    var config = ModConfig.parse("{\"configVersion\":2,\"debug\":true,\"maxParticlesPerSecond\":10}");
+    var config =
+        ModConfig.parse("{\"configVersion\":2,\"debug\":true,\"maxParticlesPerSecond\":10}");
     var e = new TorchParticleEmitter(config, f, f, f);
     var w = new Object();
     for (int i = 0; i < 400; i++) {

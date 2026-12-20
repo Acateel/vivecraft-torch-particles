@@ -82,6 +82,8 @@ final class ModMenuSmoke {
     open();
     press("reset");
     require(field("scale").getValue().equals("0.5"), "Reset did not update draft");
+    require(
+        field("capSecond").getValue().equals("8"), "Reset did not restore the new default budget");
     require(mod.config().particleScale() == .25, "Reset applied before Save");
     press("cancel");
     require(mod.configure(before), "Could not restore smoke configuration");

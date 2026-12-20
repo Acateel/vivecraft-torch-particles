@@ -27,7 +27,9 @@ commit `82d30492273c847c5c6f75da6be3f542c34c9c09`;
 [реализация](https://github.com/Vivecraft/VivecraftMod/blob/1.21.1-1.3.19/common/src/main/java/org/vivecraft/client/api_impl/VRClientAPIImpl.java),
 [VRPose](https://github.com/Vivecraft/VivecraftMod/blob/1.21.1-1.3.19/common/src/main/java/org/vivecraft/api/data/VRPose.java)
 и [VRBodyPartData](https://github.com/Vivecraft/VivecraftMod/blob/1.21.1-1.3.19/common/src/main/java/org/vivecraft/api/data/VRBodyPartData.java).
-`VRRenderingAPI` исследован, но не используется: render pose не нужен для MVP без per-frame эмиссии.
+В 1.0/1.1 использовалась только tick-pose. В 1.2 `VRRenderingAPI` также определяет подходящий
+world-pass, а `VRClientAPI.getWorldRenderPose()` даёт render-pose для следования уже живого пламени.
+Эмиссия по-прежнему выполняется только на тиках.
 
 ## Время обновления и Mixin postTick
 
@@ -137,3 +139,35 @@ Modrinth POM Vivecraft не перечисляет его вложенные run
 В установленном моде Mod Menu необязателен: его API используется только в отдельном `modmenu` entrypoint.
 Экран построен на `Screen`, `ContainerObjectSelectionList`, `EditBox` и `Button` Minecraft 1.21.1,
 без Cloth Config, YACL или других библиотек GUI. Параметры изменяются в отдельном draft до Save.
+
+## Дополнения 1.2.0: привязанное пламя и свободный дым
+
+Текущий пользовательский запрос заменяет исходное требование свободного движения **огня**:
+живые FLAME/SOUL_FIRE_FLAME теперь следуют за кончиком соответствующего факела. SMOKE,
+DUST и END_ROD не добавляются в список привязки и продолжают своё обычное движение в мире.
+
+Tick-эмиттер перед выпуском частиц публикует свежий tip каждой логической руки в sink.
+После vanilla physics сохраняется маленькое относительное движение пламени; при смене tip
+к существующим текущей и предыдущей позициям добавляется одинаковая разность новых/старых координат.
+Это устраняет интерполяцию от старого положения руки. `setPos` обновляет также bounding box.
+Новый `ParticleAttachmentMixin` добавляет только три явно вызываемых метода-моста к базовому Particle,
+без собственных полей на экземплярах и без инъекций в общий tick/render всех частиц.
+Меняются только экземпляры, созданные нашим sink и зарегистрированные как FLAME/SOUL_FLAME.
+
+Для плавного следования `WorldRenderEvents.START` вызывает update при наличии живого пламени.
+`VRRenderingAPI.getCurrentRenderPass()` должен быть LEFT или RIGHT; один `ClientDataHolderVR.frameIndex`
+обрабатывается один раз. В точном релизе `VRRenderer.getRenderPasses()` всегда начинает с LEFT/RIGHT;
+GUI, mirror, scope и дополнительные камеры не используются для обновления. Во время render-hook
+не вызывается создание частиц и не пополняются частотные таймеры.
+
+Для render-pose берётся его интерполированный `vrdata_world_render.worldScale` и текущий partial tick,
+чтобы совпадали масштаб модели и синтетический swing. Сигнатуры полей/методов проверены в 1.3.19 JAR,
+а исходники `VRRenderer` и `VRClientAPIImpl` повторно сверены с тегом 1.21.1-1.3.19.
+Если нет живого пламени, дополнительные матрицы поз на кадре не вычисляются.
+
+Перед render-обновлением проверяются мир, логический слот, ссылка на ItemStack, тип факела,
+жизненный цикл игрока и трекинг. При смене предмета/слота, потере позы, смене мира или отключении эффекта
+пламя удаляется; дым не затрагивается. Истёкшие частицы освобождаются, список ограничен 64 на руку
+как защита от нестандартного увеличения lifetime сторонним модом.
+В desktop smoke настоящий Minecraft Particle проверяет перенос шести координат интерполяции,
+bounding box и remove; отдельный контрольный экземпляр дыма остаётся на месте и живым.

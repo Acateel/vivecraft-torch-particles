@@ -42,6 +42,12 @@ public final class TorchParticleEmitter {
 
   public interface ParticleSink {
     void emit(Hand hand, Particle particle, Point position, double jitter, double scale);
+
+    default void updateHand(Hand hand, Kind kind, Point point) {}
+
+    default void clearHand(Hand hand) {}
+
+    default void reset() {}
   }
 
   private static final Hand[] HANDS = Hand.values();
@@ -74,6 +80,7 @@ public final class TorchParticleEmitter {
   }
 
   public void reset() {
+    sink.reset();
     limiter.reset();
     Arrays.fill(identities, null);
     Arrays.fill(kinds, Kind.NONE);
@@ -162,6 +169,7 @@ public final class TorchParticleEmitter {
       }
       points[h] = point;
       effects[h] = effect;
+      sink.updateHand(hand, kind, point);
       state = "emitting";
     }
     // Rotate service order: two hands and debug compete fairly for one shared bucket.
@@ -201,6 +209,7 @@ public final class TorchParticleEmitter {
   }
 
   private void clearHand(int hand) {
+    sink.clearHand(HANDS[hand]);
     for (int stream = hand * 3; stream < hand * 3 + 3; stream++) limiter.clearStream(stream);
     points[hand] = null;
     effects[hand] = null;

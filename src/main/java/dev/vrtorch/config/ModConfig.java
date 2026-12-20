@@ -33,13 +33,13 @@ public record ModConfig(
         2,
         true,
         true,
-        12,
+        8,
         2,
         .01,
         .5,
         torch,
         torch,
-        new Effect(false, 0, 0, 2, Offset.ZERO),
+        new Effect(true, 0, 0, 2, Offset.ZERO),
         Offset.ZERO,
         Offset.ZERO,
         false);
@@ -91,10 +91,12 @@ public record ModConfig(
           2,
           bool(o, "enabled", true),
           bool(o, "respectVanillaParticleSettings", true),
-          (int)
-              Math.ceil(
-                  integer(o, "maxParticlesPerSecond", version == 1 ? 24 : 12, 0, 40)
-                      * migrationFactor),
+          o.has("maxParticlesPerSecond")
+              ? (int)
+                  Math.ceil(
+                      integer(o, "maxParticlesPerSecond", d.maxParticlesPerSecond, 0, 40)
+                          * migrationFactor)
+              : d.maxParticlesPerSecond,
           integer(o, "maxParticlesPerTick", 2, 0, 2),
           number(o, "spawnJitter", .01, 0, .01),
           number(o, "particleScale", .5, .1, 2),
