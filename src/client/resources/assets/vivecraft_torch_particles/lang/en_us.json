@@ -1,6 +1,6 @@
 {
   "vrtorch.config.title": "Vivecraft Torch Particles",
-  "vrtorch.config.hint": "Changes apply after saving",
+  "vrtorch.config.hint": "Hover for help · Save to apply",
   "vrtorch.config.general": "General",
   "vrtorch.config.enabled": "Enable particles",
   "vrtorch.config.scale": "Particle scale (0.5 = 50%)",
@@ -28,5 +28,22 @@
   "vrtorch.config.invalid": "%s: enter a number from %s to %s",
   "vrtorch.config.invalidConfig": "Invalid settings. Check the values.",
   "vrtorch.config.saveFailed": "Could not save. Check the config file and latest.log.",
-  "modmenu.descriptionTranslation.vivecraft_torch_particles": "Lightweight vanilla torch particles at your Vivecraft controllers."
+  "modmenu.descriptionTranslation.vivecraft_torch_particles": "Lightweight vanilla torch particles at your Vivecraft controllers.",
+  "vrtorch.config.enabled.tooltip": "Turn all torch effects on or off. Only active in standing VR.",
+  "vrtorch.config.scale.tooltip": "Size of new particles. 0.5 is half the vanilla size; smaller values are less intrusive.",
+  "vrtorch.config.respect.tooltip": "With this enabled, Decreased halves emission and Minimal stops it. Minecraft still applies its own particle filters.",
+  "vrtorch.config.capSecond.tooltip": "Shared limit for both hands and all particle types, including debug markers. Lower values reduce particle load.",
+  "vrtorch.config.capTick.tooltip": "Limits emission bursts per game tick. One tick is about 1/20 of a second.",
+  "vrtorch.config.jitter.tooltip": "Random spread around the torch tip, in blocks. Zero emits from a single point.",
+  "vrtorch.config.debug.tooltip": "Show bright markers at the calculated torch tip to help calibrate offsets. Uses the shared particle limit.",
+  "vrtorch.config.effectEnabled.tooltip": "Enable particles for this torch type in either hand.",
+  "vrtorch.config.flame.tooltip": "Flame emission rate per hand, before the shared limit. Flames follow the torch as you move.",
+  "vrtorch.config.smoke.tooltip": "Smoke emission rate per hand, before the shared limit. Released smoke stays in the world.",
+  "vrtorch.config.dust.tooltip": "Red dust emission rate per hand, before the shared limit. Redstone torches do not emit smoke.",
+  "vrtorch.config.offset.x.tooltip": "Fine-tune the tip: positive X moves right, negative X left, relative to the controller. Try steps of 0.01 blocks.",
+  "vrtorch.config.offset.y.tooltip": "Fine-tune the tip: positive Y moves up, negative Y down, relative to the controller. Try steps of 0.01 blocks.",
+  "vrtorch.config.offset.z.tooltip": "Fine-tune the tip: positive Z moves backward, negative Z forward, relative to the controller. Try steps of 0.01 blocks.",
+  "vrtorch.config.reset.tooltip": "Restore all defaults, including hand calibration, in this draft. Save to apply.",
+  "vrtorch.config.cancel.tooltip": "Discard unsaved changes and return to the previous screen.",
+  "vrtorch.config.save.tooltip": "Validate, save to disk and apply immediately. Invalid values must be corrected first."
 }

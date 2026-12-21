@@ -66,14 +66,17 @@ public final class TorchConfigScreen extends Screen {
                   rebuildWidgets();
                 })
             .bounds(start, height - 27, w, 20)
+            .tooltip(Tooltip.create(text("reset.tooltip")))
             .build());
     addRenderableWidget(
         Button.builder(text("cancel"), button -> onClose())
             .bounds(start + w + gap, height - 27, w, 20)
+            .tooltip(Tooltip.create(text("cancel.tooltip")))
             .build());
     addRenderableWidget(
         Button.builder(text("save"), button -> save())
             .bounds(start + (w + gap) * 2, height - 27, w, 20)
+            .tooltip(Tooltip.create(text("save.tooltip")))
             .build());
   }
 
@@ -106,6 +109,7 @@ public final class TorchConfigScreen extends Screen {
                   b.setMessage(onOff(draft.toggle(path)));
                 })
             .bounds(0, 0, list.controlWidth(), 20)
+            .tooltip(Tooltip.create(text(key + ".tooltip")))
             .build();
     list.add(new SettingRow(text(key), button, false));
   }
@@ -119,7 +123,8 @@ public final class TorchConfigScreen extends Screen {
     box.setMaxLength(24);
     box.setValue(draft.number(path));
     box.setResponder(value -> draft.setNumber(path, value));
-    box.setTooltip(Tooltip.create(text("range", min, max)));
+    box.setTooltip(
+        Tooltip.create(text(key + ".tooltip").copy().append("\n").append(text("range", min, max))));
     list.add(new SettingRow(text(key), box, false));
     numbers.add(new NumberSetting(path, text(key), min, max, integer));
   }

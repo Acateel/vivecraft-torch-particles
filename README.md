@@ -1,232 +1,72 @@
-# Vivecraft Torch Particles 1.2.0
+# Vivecraft Torch Particles
 
-![Иконка мода](src/client/resources/assets/vivecraft_torch_particles/icon.png)
+<img src="src/client/resources/assets/vivecraft_torch_particles/icon.png" alt="Vivecraft Torch Particles icon" width="128" height="128">
 
-Клиентский Fabric-мод для **Minecraft Java 1.21.1**: ванильные огонь и дым на кончике факела
-в логической основной и дополнительной VR-руке. Пламя следует за кончиком факела,
-а выпущенный дым остаётся в мировом пространстве.
-Мод не добавляет освещение, предметы, шейдеры, серверный компонент или сетевые пакеты.
-Оригинальный код — MIT.
+Torch flames and smoke at your VR controllers, with native Vivecraft tracking.
+A client-side Fabric mod for **Minecraft Java 1.21.1**.
 
-В версии 1.2.0 живое пламя привязано к своему факелу, чтобы при движении не оставлять длинный след.
-Общий лимит по умолчанию — 8/с, красный факел включён. Иконка, настройки Mod Menu и размер 50% сохранены.
-**Новая версия не проверена разработчиком на VR-оборудовании;
-GPU/frame time не измерены.** Чек-лист повторной проверки приведён ниже.
-Результаты: [docs/TEST-REPORT-1.2.0.md](docs/TEST-REPORT-1.2.0.md).
+- Supports regular, soul and redstone torches in either hand.
+- Flames follow the torch as you move; released smoke stays in the world.
+- Small particles, configurable emission limits and per-hand calibration.
+- Optional Mod Menu settings with tooltips and 12 languages.
 
-## Версии и установка
+## Installation
 
-| Компонент | Сборочная / проверочная версия |
-|---|---|
-| Minecraft | строго 1.21.1 |
-| Java | 21, toolchain и bytecode target 21 |
-| Fabric Loader | 0.16.14 |
-| Fabric API | 0.116.6+1.21.1 |
-| Vivecraft | **1.21.1-1.3.19-fabric** |
-| Mod Menu, необязательно | 11.0.3 — только для доступа к экрану настроек |
-| Fabric Loom | 1.13.6 |
-| Gradle Wrapper | 8.14.3, с проверкой SHA-256 дистрибутива |
-| Mappings | Mojang official 1.21.1, без смешивания с Yarn |
-| JUnit | Jupiter 5.11.4, только для разработки |
+Requires **Java 21**, **Fabric Loader 0.16.14+**, **Fabric API 0.116.6+1.21.1** and
+**[Vivecraft 1.21.1-1.3.19 (Fabric)](https://modrinth.com/mod/vivecraft/version/1.21.1-1.3.19-fabric)**.
+Other Minecraft or Vivecraft versions are not currently supported.
 
-1. В отдельном профиле Minecraft/Prism установите Fabric для 1.21.1 и Java 21.
-2. Установите Fabric API и [точный релиз Vivecraft](https://modrinth.com/mod/vivecraft/version/1.21.1-1.3.19-fabric).
-3. Замените старый JAR на **[build/libs/vivecraft-torch-particles-1.2.0.jar](build/libs/vivecraft-torch-particles-1.2.0.jar)** в `mods/` профиля.
-   `-sources.jar` — исходники, `build/devlibs/*-dev.jar` — среда разработки; они для установки не подходят.
-4. Оставьте Sodium Dynamic Lights: он продолжает отвечать за свет. При конфликте частиц отключите Item Particles.
-5. Запустите игру, включите standing VR в Vivecraft и возьмите факел в любую руку.
-6. Для графических настроек установите [Mod Menu 11.0.3](https://modrinth.com/mod/modmenu/version/11.0.3):
-   «Моды» → **Vivecraft Torch Particles** → кнопка настройки.
+1. Install the required mods in a Fabric 1.21.1 instance.
+2. Put `vivecraft-torch-particles-1.3.0.jar` in its `mods` folder. Remove any older copy.
+3. Optionally install [Mod Menu 11.0.3](https://modrinth.com/mod/modmenu/version/11.0.3) for in-game settings.
+4. Start Vivecraft in standing VR mode and hold a torch. Seated mode and desktop mode do not emit particles.
 
-Установленный профиль пользователя в рабочей среде не найден; он не изменялся.
-Из-за проверенных внутренних методов Vivecraft версия в `fabric.mod.json` зафиксирована **точно** на 1.21.1-1.3.19.
-Другие 1.3.x пока не объявлены поддерживаемыми. Для них требуется повторная проверка API, Mixin и рендер-трансформаций.
-Сами зависимости не включены в наш JAR. Cloth Config, YACL, MossyLib и mc-vr-api нашему моду не нужны.
-Если YACL нужен установленной версии Sodium Dynamic Lights, это зависимость самого Dynamic Lights.
+Install on the client only. Dynamic lighting is provided by a separate mod such as
+[Sodium Dynamic Lights](https://modrinth.com/mod/sodium-dynamic-lights).
+Sodium, Sodium Dynamic Lights and Iris have passed desktop startup checks; this does not establish
+compatibility with every shader pack or VR setup. If another mod adds held-item particles, disable its overlapping effect.
 
-## Эффекты и ограничения
+## Settings
 
-| Предмет | Частицы | Частота на руку по умолчанию |
-|---|---|---|
-| `minecraft:torch` | `flame`, `smoke` | 4 + 2 в секунду |
-| `minecraft:soul_torch` | `soul_fire_flame`, `smoke` | 4 + 2 в секунду |
-| `minecraft:redstone_torch` | ванильный `DustParticleOptions.REDSTONE` (RGB 1/0/0), без дыма | включён; 2/с |
+Open **Mods → Vivecraft Torch Particles → Configure**, or edit
+`config/vivecraft_torch_particles.json` and run `/vrtorch reload`.
+Hover over controls for short explanations. Save applies changes immediately; Cancel discards them.
+Reset restores every default, including hand calibration, after saving.
 
-Размер по умолчанию — `particleScale: 0.5`, то есть 50% линейного размера ванильных частиц.
-Масштаб меняется только у новых частиц этого мода через ванильный `Particle.scale`; срок жизни и подъём остаются ванильными.
-Debug-маркеры сохраняют свой размер для удобства калибровки.
+Defaults: **50% particle size**, **8 particles/second shared between both hands**, redstone effects enabled.
+Existing saved settings are preserved when upgrading. Individual emission rates are subject to the shared limit
+and Minecraft's particle setting. See [config.example.json](config.example.json) for all settings.
 
-Общий бюджет двух рук — 8 запросов/с, максимум конфигурации 40/с и **2 за один тик**, включая debug.
-Частоты 4/2 на руку — запросы до общего ограничения: при двух обычных факелах бюджет делится между руками/типами.
-Это частоты запросов: Minecraft может отфильтровать частицы. Используется тот же фильтр настроек/дистанции
-`LevelRenderer.addParticleInternal` с `force=false`; accessor возвращает созданную частицу для её масштабирования.
-При All используются указанные частоты; Decreased уменьшает частоты и общий бюджет вдвое;
-Minimal отключает эмиссию, если `respectVanillaParticleSettings=true`.
-Значение `false` отключает только предварительное уменьшение нашим модом: ванильная фильтрация всё равно действует.
+| Command | Action |
+| --- | --- |
+| `/vrtorch status` | Show VR state, settings and emission counters |
+| `/vrtorch toggle` | Enable or disable particles |
+| `/vrtorch reload` | Reload the configuration file |
+| `/vrtorch debug` | Toggle torch-tip markers for calibration |
 
-Дробные таймеры независимы для рук и типов, общий token bucket ограничен двумя токенами.
-При конфликте бюджета порядок обслуживания циклически меняется. На границе интервала возможна задержка
-одной частицы на поток, поэтому короткие замеры не обязаны давать ровно 4/2.
-Длинные задержки сбрасывают таймеры; интегрируется не более 50 мс за тик, при catch-up — фактический меньший интервал.
-При снижении TPS эффект становится реже; пропущенное время не превращается в пачку частиц.
+Calibration uses controller-local axes: **+X right, +Y up, −Z forward**.
+Try adjustments of `0.01` blocks. Torch sections adjust that torch type; hand sections adjust only that hand.
+Custom resource-pack models may need calibration; models with a custom renderer are skipped.
 
-Эмиссия выключается при desktop VR-off, паузе, открытом игровом экране/меню, отсутствии мира/игрока,
-смерти, spectator, потере трекинга HMD/соответствующей руки и невалидных координатах.
-**Seated mode безопасно отключён.** После смены слота/предмета, мира, отключения эффекта или потери позы
-соответствующие накопители сбрасываются. Привязанное пламя удаляется при смене предмета/слота,
-потере позы и отключении эффекта; дым и пыль продолжают исчезать естественно.
+The settings screen follows Minecraft's language: English, Russian, German, French, Spanish,
+Brazilian Portuguese, Simplified Chinese, Traditional Chinese, Japanese, Korean, Italian and Polish.
 
-Уже созданное обычное и душевное пламя переносится вместе с кончиком своей логической руки.
-Сохраняются собственная ванильная анимация и небольшое движение вверх относительно факела.
-Переносятся обе позиции интерполяции и bounding box: пламя не тянется от старого положения руки.
-Дым, красная пыль, debug-маркеры и частицы других источников не привязываются.
+## Build and test
 
-Используются нативные billboard-частицы и их стандартная физика. Начальная скорость направлена вверх в мире,
-а не вдоль контроллера: дым около 0.01, пламя 0.005–0.01 блока/тик плюс ванильная случайность.
-У ванильного пламени есть собственное начальное смещение до 0.05 блока на ось; это не ошибка transform.
-Debug-маркер помогает отделить положение точки от физики огня/дыма.
-
-## Настройки и команды
-
-Файл `config/vivecraft_torch_particles.json` создаётся при первом запуске. [Полный пример](config.example.json).
-Конфиг хранится в памяти; диск читается только при запуске, выполнении команд и сохранении настроек.
-Новые defaults (`maxParticlesPerSecond=8`, `redstoneTorch.enabled=true`) применяются при создании/сбросе настроек.
-Явно заданные значения в существующем файле сохраняются. Для обновления старого профиля поменяйте только
-эти два поля в Mod Menu или JSON и выполните reload; калибровку рук сбрасывать не требуется.
-
-Через Mod Menu доступны включение мода и отдельных факелов, размер частиц, частоты, общие лимиты,
-разброс, debug, учёт настройки Minecraft и все локальные offsets, включая поправки для каждой руки.
-Экран прокручивается; поля принимают точку или запятую в десятичной дроби. Есть русский и английский языки.
-«Сохранить» проверяет значения, записывает конфиг и применяет его сразу. «Отмена» и Escape отбрасывают изменения.
-«Сбросить» меняет только черновик; для применения нужен «Сохранить».
-Если файл повреждён или недоступен для записи, экран покажет ошибку и останется открытым.
-Mod Menu не обязателен для работы мода; Cloth Config и YACL не используются.
-
-| Клиентская команда | Действие |
-|---|---|
-| `/vrtorch reload` | перечитать и проверить файл, сбросить таймеры |
-| `/vrtorch status` или `/vrtorch` | enabled/debug, активность VR, источник последней позы, состояние, конфиг и счётчики запросов по рукам/типам |
-| `/vrtorch toggle` | переключить enabled и сохранить |
-| `/vrtorch debug` | переключить debug и сохранить |
-
-Команды локальные, без оператора и отправки серверу. Проверяется существование имени `vrtorch`;
-при уже зарегистрированной клиентской команде мод выдаёт предупреждение и не заменяет её.
-Debug добавляет до одного `END_ROD`/с на каждую активную руку в тот же бюджет; по умолчанию выключен.
-Отдельного логирования на кадр/частицу нет. Счётчики обозначают запросы, а не гарантированно нарисованные частицы.
-
-Текущая схема — **v2**. При первом чтении v1 (включая JSON без `configVersion`) частоты
-огня/дыма/пыли и общий секундный бюджет уменьшаются вдвое; создаётся резервная копия
-`vivecraft_torch_particles.json.v1.bak`, затем сохраняется v2. Offsets, включение эффектов,
-debug и остальные настройки сохраняются. Повторный reload не уменьшает частоты ещё раз.
-Частичный v2 JSON заполняется новыми defaults.
-Неизвестная версия, неверные типы, null вместо объектов, NaN/Inf и выход за диапазоны отвергаются.
-Остаётся последняя валидная конфигурация (на старте — defaults), файл сохраняется без изменений,
-одно и то же предупреждение не повторяется. До исправления файла и успешного reload команды сохранения запрещены.
-Запись производится через временный файл и atomic move, где файловая система его поддерживает.
-
-Диапазоны: `particleScale` 0.1–2.0, `maxParticlesPerSecond` 0–40, `maxParticlesPerTick` 0–2, jitter 0–0.01;
-каждый поток 0–20/с, каждая координата offsets −1…+1 блока; версии и лимиты должны быть целыми.
-Неизвестные дополнительные поля игнорируются. Toggle/debug пересериализуют известную схему;
-после ручного редактирования сначала выполняйте reload.
-
-## Положение и калибровка
-
-Используются логические `VRPose.getHand(MAIN_HAND/OFF_HAND)`: Vivecraft уже учитывает reverse hands.
-Поза включает полную ориентацию с roll. Смещение контроллера в мировых координатах **не масштабируется повторно**.
-Вызваны собственные grip-методы Vivecraft и display transform активной baked-модели Minecraft,
-включая third-person transforms, custom model data и зеркалирование там, где их применяет Vivecraft.
-Учитывается и синтетическая swing-анимация Vivecraft.
-
-Базовая точка обычного факела и факела душ — `(8,10,8)/16` в модели `[0,1]`, красного — `(8,11,8)/16`.
-Эти координаты выведены из реальных ванильных спрайтов 1.21.1: верхние непрозрачные пиксели находятся в строках 6/5.
-Алгоритм и ссылки на точные исходники: [docs/API-RESEARCH.md](docs/API-RESEARCH.md).
-
-`localTipOffset` каждого типа — **поправка к вычисленному кончику**, в локальных осях контроллера:
-`+X` вправо, `+Y` вверх, `-Z` вперёд. Единица — блок при world scale 1.
-Необязательные корневые `mainHandOffset` / `offHandOffset` добавляют поправку отдельно для логических рук.
-Offsets поворачиваются полной ориентацией руки и масштабируются world scale ровно один раз.
-
-Для калибровки включите debug, удерживайте факел неподвижно, изменяйте offsets шагом 0.01–0.02 и вызывайте reload.
-Например `{"x":0,"y":0.01,"z":-0.02}` поднимает точку на 0.01 и выносит вперёд на 0.02 в локальных осях.
-Проверьте после этого roll и наклоны: систематическое расхождение при вращении важнее следа старых частиц.
-Нестандартные 3D/resource-pack модели могут иметь другой кончик: их display transforms учитываются,
-геометрия кончика автоматически не распознаётся. Модели с custom renderer пропускаются.
-
-Один узкий Mixin подключён к концу `VRPlayer.postTick()V`: в этой версии публичный post-tick pose
-обновляется **после** Fabric END_CLIENT_TICK. Событие Fabric создаёт один запрос, Mixin завершает его со свежей позой
-и проверкой того же мира. Эмиссия не зависит от числа render passes.
-Для уже живого пламени `WorldRenderEvents.START` читает актуальную render-pose не более одного раза
-за Vivecraft `frameIndex`, только в LEFT/RIGHT world-pass; GUI/mirror/scope пропускаются.
-При отсутствии живого пламени дополнительный расчёт поз не выполняется.
-Точки появления дыма по-прежнему обновляются на клиентских тиках (20 TPS).
-
-## Сборка и автоматические проверки
-
-Gradle Wrapper выбирает **JDK 21 для самой сборки** до загрузки Loom. Это закреплено в
-`gradle/gradle-daemon-jvm.properties`: сначала используется найденный установленный JDK 21,
-а при его отсутствии на Linux/Windows x64 автоматически загружается Eclipse Temurin 21 в кеш Gradle
-(`~/.gradle/jdks`, либо каталог `jdks` внутри `GRADLE_USER_HOME`). Системную Java переключать не требуется:
-например, Wrapper может запускаться из терминала с Java 17, а саму сборку выполнять на Java 21.
-При первой сборке нужен доступ к Adoptium и Maven/Fabric/Modrinth/Mojang. Gradle отдельно не устанавливается.
-
-```bash
+```sh
 ./gradlew clean build
 ./gradlew test
-./gradlew verifyRelease
-./gradlew runClient
-./gradlew runClient -PsmokeTest
-./gradlew runClient -PsmokeTest -PmodMenuSmoke
-./gradlew runClient -PsmokeTest -PcompatSmoke
 ```
 
-На Windows — `gradlew.bat` вместо `./gradlew`. Версии JVM можно проверить через `./gradlew --version`:
-`Launcher JVM` может быть 17, но `Daemon JVM` должен соответствовать критерию Java 21.
-Если автоматическая загрузка JDK недоступна, установите JDK 21 и укажите его через `JAVA_HOME`.
-Одного `java.toolchain` в `build.gradle` недостаточно: он выбирает компилятор, а Loom требует Java 21
-ещё при загрузке Gradle-плагина. Подробнее — [официальная документация Gradle](https://docs.gradle.org/8.14.3/userguide/gradle_daemon.html#sec:daemon_jvm_criteria).
-Loom использует split main/client source sets; тестовый classpath включает оба набора и клиентские зависимости.
-`runClient` извлекает уже вложенные в Vivecraft библиотеки в dev runtime: в релиз нашего мода они не попадают.
-Для разработки не требуется вручную ставить NightConfig или OpenVR в `mods/`.
+Windows: use `gradlew.bat`. The wrapper selects Java 21 for Gradle and can download it when necessary.
+The first build needs internet access. Install the regular JAR from `build/libs/`; `-sources.jar` is for development.
+For a desktop settings check: `./gradlew runClient -PsmokeTest -PmodMenuSmoke`.
+Automated desktop checks do not replace testing on real VR hardware.
 
-`-PsmokeTest` добавляет отдельный dev-only тестовый мод: он дожидается ресурсов, проверяет реальное
-применение Mixin, desktop gate, регистрацию и выполнение команд, сохранение конфига и нулевые счётчики,
-затем пишет `VRTORCH_SMOKE_PASS` и автоматически закрывает клиент. Запускайте его при выключенном VR.
-Также `VRTORCH_ATTACHMENT_SMOKE_PASS` подтверждает перенос настоящего Minecraft Particle,
-обоих концов интерполяции и bounding box, сохранение свободного дыма и очистку пламени.
-Это проверка загрузки и команд без игрового мира; точность частиц в VR она не проверяет.
-`-PmodMenuSmoke` добавляет Mod Menu только в dev-профиль: тест открывает экран через настоящую фабрику
-Mod Menu, проверяет рендер, иконку, прокрутку, resize, ошибки ввода, отмену, сохранение и сброс.
-Успех отмечается строкой `VRTORCH_MODMENU_SMOKE_PASS`. Пример совместной проверки:
-`./gradlew runClient -PsmokeTest -PmodMenuSmoke -PcompatSmoke`.
-`-PcompatSmoke` добавляет только в dev-профиль Sodium 0.6.13, Sodium Dynamic Lights 1.0.10,
-Sodium Options API 1.0.10 (зависимость Dynamic Lights), Reese's Sodium Options 1.8.3
-(зависимость Options API) и Iris 1.8.8 для MC 1.21.1.
-Артефакт Reese's носит суффикс `mc1.21.4`, но официально опубликован также для 1.21.1;
-внутри JAR указаны Minecraft `>=1.21` и Sodium `>=0.6.5`. Это многоверсионный вспомогательный мод.
-Ни эти моды, ни smoke-классы не попадают в релизный JAR. Не запускайте несколько клиентов одновременно.
+## Credits and license
 
-JUnit проверяет transform/roll/scale/mirroring/NaN, дробные таймеры и caps, повторные вызовы одного тика,
-отсутствие backlog, жизненный цикл через fake pose/inventory/sink, выбор эффекта и конфигурацию на реальных временных файлах.
-Отчёт: `build/reports/tests/test/index.html`. `verifyRelease` входит в `check/build`: проверяет metadata,
-наличие client entrypoint и Mixin, Java 21, intermediary namespace и отсутствие вложенных Minecraft/Vivecraft/других JAR.
+**This mod was generated with AI assistance (OpenAI Codex). The icon was generated with OpenAI's image generator,
+and the translations were generated with AI.** Translation corrections and bug reports are welcome.
+The current release has not been tested by the developer on real VR hardware.
 
-## Ручная приёмка 1.2.0 в VR — ещё не выполнена
-
-- [ ] Torch в основной и дополнительной руке, затем два одновременно: огонь и дым на кончиках.
-- [ ] Soul torch — правильный огонь; redstone после включения — красная пыль без дыма.
-- [ ] Левша, reverse hands, перестановка рук: эффекты не перепутаны.
-- [ ] Roll, наклон, взмах, поворот головы и ходьба: пламя следует за факелом без длинного следа; дым остаётся в мире.
-- [ ] World scale 0.5/1/2: отсутствует двойное масштабирование.
-- [ ] Смена слота, выбрасывание, смерть/spectator, потеря трекинга, пауза, выход/повторный вход, измерения и телепорт.
-- [ ] Desktop ↔ VR: в desktop нет эмиссии; seated безопасно ничего не испускает.
-- [ ] По отдельности глаза, mirror/camera/scope: нет кратного увеличения числа частиц.
-- [ ] Particles All/Decreased/Minimal и `/vrtorch toggle/reload/debug/status`.
-- [ ] Обновление с v1 сохраняет калибровку и уменьшает частоты; размер 0.5 удобен в шлеме.
-- [ ] Mod Menu в VR: открыть настройки, прокрутить, сохранить/отменить; работа также без Mod Menu.
-- [ ] Sodium + Sodium Dynamic Lights, затем Iris без шейдера и с шейдером: свет и частицы сохраняют поведение.
-- [ ] Third-person item transforms, custom model data и используемый resource pack; при необходимости offsets.
-
-Ориентир в покое на базовых моделях — ошибка до 0.05–0.10 блока; это **не подтверждённое измерение**.
-Для производительности используйте один мир/маршрут, одинаковые VR-настройки, прогрев и несколько повторов
-enabled/disabled; сравните CPU/GPU frame time, среднее, p95/p99, сначала без шейдера, затем с одним и тем же Iris preset.
-Цель ≤0.2 мс среднего дополнительного frame time остаётся непроверенной. Desktop-запуск и unit-тесты её не доказывают.
+Licensed under [MIT](LICENSE). Built for [Vivecraft](https://vivecraft.org/); this is an independent project.

@@ -3,7 +3,11 @@
   "id": "vivecraft_torch_particles",
   "version": "${version}",
   "name": "Vivecraft Torch Particles",
-  "description": "World-space vanilla torch particles at tracked Vivecraft hands. Client only.",
+  "description": "Controller-tracked torch flames and smoke for Vivecraft VR. Client-side Fabric mod, generated with AI assistance.",
+  "contact": {
+    "sources": "https://github.com/Acateel/vivecraft-torch-particles",
+    "issues": "https://github.com/Acateel/vivecraft-torch-particles/issues"
+  },
   "license": "MIT",
   "icon": "assets/vivecraft_torch_particles/icon.png",
   "environment": "client",

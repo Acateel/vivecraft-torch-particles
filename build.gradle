@@ -160,6 +160,9 @@ tasks.register('verifyRelease') {
             assert names.contains('dev/vrtorch/config/TorchConfigScreen.class')
             assert names.contains('dev/vrtorch/compat/ModMenuIntegration.class')
             assert names.contains(metadata.icon)
+            ['en_us', 'ru_ru', 'de_de', 'fr_fr', 'es_es', 'pt_br', 'zh_cn', 'zh_tw', 'ja_jp', 'ko_kr', 'it_it', 'pl_pl'].each { locale ->
+                assert names.contains("assets/vivecraft_torch_particles/lang/${locale}.json".toString())
+            }
             assert metadata.entrypoints.modmenu == ['dev.vrtorch.compat.ModMenuIntegration']
             assert !names.any { it.startsWith('com/terraformersmc/') }
             def manifest = zip.getInputStream(zip.getEntry('META-INF/MANIFEST.MF')).getText('UTF-8')

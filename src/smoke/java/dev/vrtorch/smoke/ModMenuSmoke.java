@@ -1,5 +1,6 @@
 package dev.vrtorch.smoke;
 
+import com.google.gson.JsonParser;
 import com.terraformersmc.modmenu.ModMenu;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import dev.vrtorch.TorchParticlesClient;
@@ -13,11 +14,13 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.events.ContainerEventHandler;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.language.ClientLanguage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
@@ -43,6 +46,16 @@ final class ModMenuSmoke {
 
   boolean tick() throws Exception {
     if (++ticks < 12) return false;
+    verifyTranslations();
+    for (var widget : widgets(client.screen)) {
+      if (widget instanceof EditBox || widget instanceof Button) {
+        var control = (AbstractWidget) widget;
+        require(control.getTooltip() != null, "Missing tooltip: " + control.getMessage());
+        require(
+            !control.getTooltip().toCharSequence(client).isEmpty(),
+            "Empty tooltip: " + control.getMessage());
+      }
+    }
     require(
         client
             .getResourceManager()
@@ -89,6 +102,28 @@ final class ModMenuSmoke {
     require(mod.configure(before), "Could not restore smoke configuration");
     require(ModConfig.parse(Files.readString(path)).equals(before), "Smoke did not restore config");
     return true;
+  }
+
+  private void verifyTranslations() throws Exception {
+    for (String locale :
+        new String[] {
+          "en_us", "ru_ru", "de_de", "fr_fr", "es_es", "pt_br", "zh_cn", "zh_tw", "ja_jp",
+          "ko_kr", "it_it", "pl_pl"
+        }) {
+      var language = ClientLanguage.loadFrom(client.getResourceManager(), List.of(locale), false);
+      var id =
+          ResourceLocation.fromNamespaceAndPath(
+              TorchParticlesClient.MOD_ID, "lang/" + locale + ".json");
+      try (var reader = client.getResourceManager().getResourceOrThrow(id).openAsReader()) {
+        for (var entry : JsonParser.parseReader(reader).getAsJsonObject().entrySet()) {
+          require(
+              language
+                  .getOrDefault(entry.getKey(), "<missing>")
+                  .equals(entry.getValue().getAsString()),
+              "Minecraft did not load translation: " + locale + ": " + entry.getKey());
+        }
+      }
+    }
   }
 
   private EditBox field(String key) {

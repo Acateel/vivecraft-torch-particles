@@ -39,7 +39,7 @@ public final class DesktopSmokeTest implements ClientModInitializer {
                 LoggerFactory.getLogger("vrtorch_smoke")
                     .info(
                         "VRTORCH_MODMENU_SMOKE_PASS: factory, render, icon, scrolling, resize,"
-                            + " invalid input, cancel, save, reset");
+                            + " invalid input, cancel, save, reset, tooltips, 12 languages");
                 menuTest = null;
                 client.stop();
               }

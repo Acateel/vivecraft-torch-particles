@@ -20,8 +20,8 @@ import org.vivecraft.client_vr.render.VivecraftItemRendering;
 
 /**
  * All Vivecraft calls are confined here and in the postTick notification mixin. Exact supported
- * implementation: tag 1.21.1-1.3.19, commit 82d30492273c847c5c6f75da6be3f542c34c9c09. See
- * docs/API-RESEARCH.md for signatures, timing, coordinates and internal API rationale.
+ * implementation: tag 1.21.1-1.3.19, commit 82d30492273c847c5c6f75da6be3f542c34c9c09. Internal
+ * grip/model transforms and render world scale require the exact pinned Vivecraft release.
  */
 public final class VivecraftPoseProvider implements PoseProvider {
   private final Minecraft minecraft;
